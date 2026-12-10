@@ -38,6 +38,12 @@ A replayed response carries the header `Idempotent-Replayed: true`.
 - A recorded response lives for **48 hours**. Inside that window the same key
   always replays the original response; after it expires the same key counts as
   a brand-new operation, so keep your retries within 48 hours.
+- **The exception — creating a payment intent:** a key used on
+  `POST /v1/payment_intents` belongs to that payment intent **for good**. Not
+  after 48 hours, and not from another project, will it create a second payment
+  intent for your business — you get `409 idempotency_key_in_use`. Use the
+  intent you already have (`GET /v1/payment_intents/{id}`), or a new key for a
+  new payment.
 
 <Callout type="warn">
   A second request carrying a key whose first request is still being processed
