@@ -53,7 +53,7 @@ info:
     | 401 | `test_mode_unavailable` | A test key (`sk_test_…`) was sent. Test keys are not accepted by this API; use a live secret key (`sk_live_…`). |
     | 403 | `dan_verification_required` | The account owner has not completed citizen identity (DAN) verification. |
     | 403 | `merchant_suspended` | The business is suspended and cannot accept payments. |
-    | 409 | `idempotency_key_in_use` | The `Idempotency-Key` was already used with a different body or path. |
+    | 409 | `idempotency_key_in_use` | The `Idempotency-Key` was already used with a different body or path — or, on `POST /v1/payment_intents`, it already created a payment intent for this business (at any time, from any project). |
     | 409 | `idempotency_in_flight` | The first request with this key is still running; retry shortly. |
     | 429 | `rate_limit` | Too many requests (default 100 requests/second per key). Back off and retry. |
     | 429 | `auth_busy` | Authentication is temporarily busy; retry. |
@@ -1552,7 +1552,12 @@ components:
         `idempotency_in_flight` — wait a moment and retry. Successful (2xx) and
         declined (402) responses are recorded for 48 hours; other errors are
         not, so a retry after fixing a 400 runs normally. Keys are scoped to
-        the API key's project.
+        the API key's project, with one exception: a key that created a
+        payment intent belongs to that intent for good, so it never creates a
+        second one for the business — not after the 48 hours, and not from
+        another project (409 `idempotency_key_in_use`). Use the intent you
+        already have (`GET /v1/payment_intents/{id}`), or a new key for a new
+        payment.
 
   responses:
     Unauthorized:
@@ -1636,7 +1641,8 @@ components:
                   request_id: req_8f3a1c9e5b7d2f4a6c0e9b1d
     IdempotencyConflict:
       description: |
-        `idempotency_key_in_use` (key reused with a different body) or
+        `idempotency_key_in_use` (key reused with a different body, or a key
+        that already created a payment intent for the business) or
         `idempotency_in_flight` (the first request with this key is still
         running — retry shortly to get its recorded result).
       content:
