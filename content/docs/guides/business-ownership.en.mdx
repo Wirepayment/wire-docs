@@ -63,3 +63,26 @@ If the account is not in the business's name, new payments stop with
 **Don't retry** this error. Add an account in the owner's name under **Accounts** in the
 dashboard and payments resume automatically. If the registered owner does not match,
 the real owner confirms with DAN.
+
+## When a business changes hands
+
+The present owner names the next owner in the Wire dashboard and sends them the link.
+The business passes to that person once they confirm with DAN.
+
+If you are a partner platform and send the owner's DAN record for a business, the answer
+can be `409 owner_mismatch`. **Don't retry** it with the same record; `reason` says what to do:
+
+| `reason` | Meaning | What to do |
+| --- | --- | --- |
+| absent | The person is not the owner on the business's registration. | Check whose record you sent. |
+| `owner_confirmed` | The present owner has confirmed the business with DAN, so a record from your platform does not replace them. | Ask the present owner to name the next owner in the Wire dashboard. |
+
+```json
+{
+  "error": "owner_mismatch",
+  "reason": "owner_confirmed",
+  "message": "..."
+}
+```
+
+Branch on `error` and `reason`; the wording of `message` may change.
