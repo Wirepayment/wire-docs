@@ -214,45 +214,18 @@ Only the fields you send change.
 " />
   <Card href="/docs/api/webhookendpoints/v1/webhook_endpoints/id/delete" title="Delete a webhook endpoint" description="Removes the endpoint; the project can then create a new one." />
   <Card href="/docs/api/operatorconnections/v1/operator_connections/get" title="List operator connections" description="Returns the business's operator connections (shared by all its projects), newest first." />
-  <Card href="/docs/api/operatorconnections/v1/operator_connections/post" title="Connect an operator with your own credentials" description="Stores credentials for an operator under your business. Credentials
-are encrypted at rest and never returned. A connection created here
-starts `inactive`; run `/test` to activate it. To take payments the
-operator must also be switched on for the project and have a
-settlement bank account (dashboard).
-
-Only `mode: &quot;byo&quot;` can be created here; connections Wire provisions
-for you come from the dashboard's connector application.
-
-**Errors:** `400 operator_unknown` (`operator`),
-`400 operator_connection_exists` (`operator`) — the business already
-has a connection for this operator,
-`400 operator_connection_invalid` (`mode`) — any mode other than
-`byo`,
-`400 operator_connection_invalid` (`credentials`) — empty
-`credentials` or an invalid `mode`.
+  <Card href="/docs/api/operatorconnections/v1/operator_connections/post" title="Connect an operator (dashboard only)" description="Always answers `403 owner_only`: an API key can read the operator
+connections, not change them. The business owner connects an operator
+on the Connectors page of the dashboard.
 " />
   <Card href="/docs/api/operatorconnections/v1/operator_connections/id/get" title="Retrieve an operator connection" />
-  <Card href="/docs/api/operatorconnections/v1/operator_connections/id/delete" title="Delete an operator connection" description="Removes a connection you created with your own credentials. An API
-key belongs to one project while a connection belongs to the whole
-business, so a deletion that would affect more than the key's own
-project is refused.
-
-**Errors:** `409 operator_connection_in_use` — the connection has
-received payments, or a payment through it is still open (cancel the
-payment or let it expire first); switch it off in the dashboard
-instead,
-`409 operator_connection_managed` — the connection was provisioned by
-Wire and is managed in the dashboard,
-`409 operator_connection_shared` — another project of the business
-has this operator switched on.
+  <Card href="/docs/api/operatorconnections/v1/operator_connections/id/delete" title="Delete an operator connection (dashboard only)" description="Always answers `403 owner_only`: an API key can read the operator
+connections, not change them. The business owner removes a connection
+on the Connectors page of the dashboard.
 " />
-  <Card href="/docs/api/operatorconnections/v1/operator_connections/id/test/post" title="Test an operator connection" description="Checks that the operator is available and the stored credentials can
-be read. On success (`status: ok`) a `byo` connection becomes
-`active`; a connection Wire provisioned for you (`reseller`) is only
-checked, never switched on here — it is activated by concluding the
-connector agreement in the dashboard. If the operator cannot be
-reached the result is `status: unreachable` and the connection is
-left unchanged.
+  <Card href="/docs/api/operatorconnections/v1/operator_connections/id/test/post" title="Test an operator connection (dashboard only)" description="Always answers `403 owner_only`: a successful test switches the
+connection on, which the business owner does on the Connectors page of
+the dashboard.
 " />
   <Card href="/docs/api/routing/v1/routing/preview/get" title="Preview automatic operator routing" description="Dry run of automatic routing: returns which operator Wire would pick
 for these parameters and why, without creating anything. Candidates
