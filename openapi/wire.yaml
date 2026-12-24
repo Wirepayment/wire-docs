@@ -112,9 +112,9 @@ tags:
       dashboard (a signed ping) before it receives events.
   - name: OperatorConnections
     description: |
-      The business's connections to payment operators. Most merchants connect
-      operators from the dashboard's Connectors page; these endpoints expose
-      the same records.
+      The business's connections to payment operators. The business owner
+      manages them on the dashboard's Connectors page; an API key can only
+      read them.
   - name: Routing
     description: Explain which operator automatic routing would choose.
   - name: BankAccounts
@@ -1094,56 +1094,14 @@ paths:
   /v1/operator_connections:
     post:
       tags: [OperatorConnections]
-      summary: Connect an operator with your own credentials
+      summary: Connect an operator (dashboard only)
       description: |
-        Stores credentials for an operator under your business. Credentials
-        are encrypted at rest and never returned. A connection created here
-        starts `inactive`; run `/test` to activate it. To take payments the
-        operator must also be switched on for the project and have a
-        settlement bank account (dashboard).
-
-        Only `mode: "byo"` can be created here; connections Wire provisions
-        for you come from the dashboard's connector application.
-
-        **Errors:** `400 operator_unknown` (`operator`),
-        `400 operator_connection_exists` (`operator`) — the business already
-        has a connection for this operator,
-        `400 operator_connection_invalid` (`mode`) — any mode other than
-        `byo`,
-        `400 operator_connection_invalid` (`credentials`) — empty
-        `credentials` or an invalid `mode`.
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/OperatorConnectionCreate" }
-            examples:
-              byo:
-                value:
-                  operator: op_example
-                  credentials:
-                    username: "your-operator-username"
-                    password: "your-operator-password"
+        Always answers `403 owner_only`: an API key can read the operator
+        connections, not change them. The business owner connects an operator
+        on the Connectors page of the dashboard.
       responses:
-        "200":
-          description: The connection (credentials never returned).
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/OperatorConnection" }
-              examples:
-                created:
-                  value:
-                    id: opc_r3mq7z2kw5xt4nvb6cyj2ega2c
-                    object: operator_connection
-                    operator: op_example
-                    mode: byo
-                    status: inactive
-                    capabilities: [refund.full]
-                    created: 1791770000
-        "400": { $ref: "#/components/responses/InvalidRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/OwnerOnly" }
     get:
       tags: [OperatorConnections]
       summary: List operator connections
@@ -1208,82 +1166,30 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
       tags: [OperatorConnections]
-      summary: Delete an operator connection
+      summary: Delete an operator connection (dashboard only)
       description: |
-        Removes a connection you created with your own credentials. An API
-        key belongs to one project while a connection belongs to the whole
-        business, so a deletion that would affect more than the key's own
-        project is refused.
-
-        **Errors:** `409 operator_connection_in_use` — the connection has
-        received payments, or a payment through it is still open (cancel the
-        payment or let it expire first); switch it off in the dashboard
-        instead,
-        `409 operator_connection_managed` — the connection was provisioned by
-        Wire and is managed in the dashboard,
-        `409 operator_connection_shared` — another project of the business
-        has this operator switched on.
+        Always answers `403 owner_only`: an API key can read the operator
+        connections, not change them. The business owner removes a connection
+        on the Connectors page of the dashboard.
       parameters:
         - $ref: "#/components/parameters/OperatorConnectionID"
-        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
-        "200":
-          description: Deletion acknowledgement.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Deleted" }
-              examples:
-                deleted:
-                  value:
-                    id: opc_r3mq7z2kw5xt4nvb6cyj2ega2c
-                    object: operator_connection
-                    deleted: true
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409":
-          description: The connection cannot be deleted — see the codes above.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-              examples:
-                in_use:
-                  value:
-                    error:
-                      type: invalid_request_error
-                      code: operator_connection_in_use
-                      message: this connection has received payments or has a payment in progress and cannot be deleted
+        "403": { $ref: "#/components/responses/OwnerOnly" }
 
   /v1/operator_connections/{id}/test:
     post:
       tags: [OperatorConnections]
-      summary: Test an operator connection
+      summary: Test an operator connection (dashboard only)
       description: |
-        Checks that the operator is available and the stored credentials can
-        be read. On success (`status: ok`) a `byo` connection becomes
-        `active`; a connection Wire provisioned for you (`reseller`) is only
-        checked, never switched on here — it is activated by concluding the
-        connector agreement in the dashboard. If the operator cannot be
-        reached the result is `status: unreachable` and the connection is
-        left unchanged.
+        Always answers `403 owner_only`: a successful test switches the
+        connection on, which the business owner does on the Connectors page of
+        the dashboard.
       parameters:
         - $ref: "#/components/parameters/OperatorConnectionID"
-        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
-        "200":
-          description: Test result.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/OperatorConnectionTest" }
-              examples:
-                ok:
-                  value:
-                    object: operator_connection_test
-                    operator: op_example
-                    status: ok
-                    capabilities: [refund.full]
-        "400": { $ref: "#/components/responses/InvalidRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
+        "403": { $ref: "#/components/responses/OwnerOnly" }
 
   /v1/routing/preview:
     get:
@@ -1595,6 +1501,19 @@ components:
                   code: connector_required
                   message: connect a payment operator before creating payments — see the Connectors page in your dashboard
                   request_id: req_8f3a1c9e5b7d2f4a6c0e9b1d
+    OwnerOnly:
+      description: Only the business owner can do this, signed in to the dashboard (`owner_only`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            ownerOnly:
+              value:
+                error:
+                  type: api_error
+                  code: owner_only
+                  message: operator connections are managed by the business owner in the dashboard; an API key can only read them
+                  request_id: req_8f3a1c9e5b7d2f4a6c0e9b1d
     InvalidRequest:
       description: Invalid request — see the operation description for the possible `code` values.
       content:
@@ -1707,7 +1626,7 @@ components:
       description: Returned by delete endpoints.
       properties:
         id: { type: string, description: "Id of the deleted object." }
-        object: { type: string, description: "Type of the deleted object (`webhook_endpoint`, `operator_connection`)." }
+        object: { type: string, description: "Type of the deleted object (`webhook_endpoint`)." }
         deleted: { type: boolean, const: true, description: Always `true`. }
 
     Error:
@@ -2195,24 +2114,6 @@ components:
               type: string
               description: Signing secret (`whsec_…`), returned only at creation. Use it to verify the `WirePayment-Signature` header.
 
-    OperatorConnectionCreate:
-      type: object
-      required: [operator, credentials]
-      properties:
-        operator:
-          type: string
-          description: Operator id, as shown on the dashboard's Connectors page.
-          examples: [op_example]
-        mode:
-          type: string
-          enum: [byo, reseller]
-          default: byo
-          description: "Must be `byo` (your own operator credentials). `reseller` connections are provisioned by Wire through the dashboard and are refused here with `operator_connection_invalid`."
-        credentials:
-          type: object
-          additionalProperties: { type: string }
-          description: Operator-specific credential key/value pairs (must not be empty). Encrypted at rest; never returned.
-
     OperatorConnection:
       type: object
       properties:
@@ -2235,20 +2136,6 @@ components:
           items: { type: string }
           description: "What the operator supports, e.g. `refund.full`, `refund.partial`, `loan.flow`."
         created: { type: integer, description: "Creation time, Unix seconds (UTC)." }
-
-    OperatorConnectionTest:
-      type: object
-      properties:
-        object: { type: string, const: operator_connection_test, description: Always `operator_connection_test`. }
-        operator: { type: string, description: "Operator id." }
-        status:
-          type: string
-          enum: [ok, unreachable]
-          description: "`ok` — the connection is now `active`; `unreachable` — the operator did not answer; nothing changed."
-        capabilities:
-          type: array
-          items: { type: string }
-          description: The operator's capabilities.
 
     RoutingPreview:
       type: object
