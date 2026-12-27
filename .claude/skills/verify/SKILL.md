@@ -16,6 +16,8 @@ This skill takes the place of a personal `/verify` in this repository, so its st
 
 ## 1. Code
 
+These are the checks CI runs on the pull request. On a laptop run only what your change touches (see Commands in `CLAUDE.md`) and let CI do the complete ones; the change is verified when both are green.
+
 Stop the app first (`local.sh stop`): build and `next dev` share `.next`.
 
 ```bash
