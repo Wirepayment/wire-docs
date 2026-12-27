@@ -6,6 +6,8 @@ This repository is public: nothing internal in code, comments, commits or pull r
 
 ## Commands
 
+**On a laptop do light work only.** The complete `pnpm build` and `pnpm test` run in CI. Here run what your change touches: `pnpm exec vitest run <file>`, `pnpm typecheck` and Prettier.
+
 ```bash
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm dlx prettier@3.9.6 --check .
